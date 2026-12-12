@@ -2,13 +2,11 @@
 
 ![Licence](https://img.shields.io/badge/licence-all%20rights%20reserved-lightgrey?style=flat-square) ![Live](https://img.shields.io/badge/live-inkmasterstudio.com-brightgreen?style=flat-square) ![Shadewater Labs](https://img.shields.io/badge/Shadewater%20Labs-%E2%9A%97%EF%B8%8F-6b4fa2?style=flat-square)
 
-InkMaster Studio turns creator artwork into print-ready PNG files for Printify
-and print-on-demand shops. Drop an image, edit it on a canvas, place it on a
-product, and download a compliant file.
+InkMaster Studio turns creator artwork into print-ready PNG files for Printify and other print-on-demand shops.
 
-The app is local-first. Uploaded artwork, saved projects, and preview results
-stay in the browser unless the user downloads a file or chooses optional AI
-cleanup.
+[Open the editor](https://inkmasterstudio.com/editor), drop in an image and position it on the product. Check the print area and resolution. Preview the mockup, clear any readiness warnings and export the print PNG.
+
+Projects are saved in IndexedDB in the browser you used. Reopen them in the same browser profile. If you choose AI cleanup, the selected image goes to Gemini through the server. The rest of the canvas workflow runs locally.
 
 ## ✨ What This App Does
 
