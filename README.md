@@ -4,7 +4,16 @@
 
 InkMaster Studio turns creator artwork into print-ready PNG files for Printify and other print-on-demand shops.
 
-[Open the editor](https://inkmasterstudio.com/editor), drop in an image and position it on the product. Check the print area and resolution. Preview the mockup, clear any readiness warnings and export the print PNG.
+[Open the editor](https://inkmasterstudio.com/editor) · [Download sample PNG](docs/examples/night-shift.png?raw=1)
+
+## One lighthouse, two files
+
+![The Night Shift lighthouse artwork, a black T-shirt proof and the transparent print PNG shown against a checkerboard.](docs/examples/night-shift-workflow.webp)
+
+1. Drop the 3,600 × 3,600 px sample PNG into the editor. Choose **Product**, then **Black** and **Standard front**.
+2. Check the placement and resolution. Choose **Create print-ready PNG** → **Standard Tee** → **Create PNG**.
+3. Use **Download PNG** for the printer. The 3,000 × 3,600 px file is tagged at 300 DPI. The space around the artwork is transparent.
+4. Choose **Create mockup proof** → **Download mockup proof** to see how the design sits on the shirt. The shirt appears only in the proof.
 
 Projects are saved in IndexedDB in the browser you used. Reopen them in the same browser profile. If you choose AI cleanup, the selected image goes to Gemini through the server. The rest of the canvas workflow runs locally.
 
