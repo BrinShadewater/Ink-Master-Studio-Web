@@ -8,7 +8,7 @@ npm run verify
 npm audit --audit-level=high
 ```
 
-`npm test` runs `tsc --noEmit`, the production build, the compiled-style smoke test, and all TypeScript domain tests. `npm run verify` adds the Chromium creator-flow suite.
+`npm test` runs `tsc --noEmit`, the production build, the compiled-style smoke test, and all TypeScript domain tests. `npm run verify` adds the Chromium creator-flow suite and checks a real download from the production build. To run only the production export check, run `npm run build` followed by `npm run test:e2e:production`.
 
 Also test the complete local workflow with safe sample files.
 
