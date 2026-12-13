@@ -15,14 +15,16 @@ InkMaster Studio turns creator artwork into print-ready PNG files for Printify a
 3. Use **Download PNG** for the printer. The 3,000 × 3,600 px file is tagged at 300 DPI. The space around the artwork is transparent.
 4. Choose **Create mockup proof** → **Download mockup proof** to see how the design sits on the shirt. The shirt appears only in the proof.
 
-Projects are saved in IndexedDB in the browser you used. Reopen them in the same browser profile. If you choose AI cleanup, the selected image goes to Gemini through the server. The rest of the canvas workflow runs locally.
+Need the specs on paper? Choose **Handoff sheet** for a PDF with the print details.
+
+The editor processes artwork in your browser. It saves projects in IndexedDB, so reopen them in the same browser profile. You can try the whole example without an account or an API key.
 
 ## ✨ What This App Does
 
 - Canvas editor with image, text, and vector-trace layers, undo/redo history,
   and named variations of a design.
-- Background removal, resolution enhancement, crop, and transform, each run in a
-  dedicated Web Worker so the UI stays responsive.
+- Background removal, upscaling, cropping and transforms. Web Workers handle
+  background removal, Looks, tracing and T-shirt export.
 - Looks: deterministic preset treatments (Clean Photo, High Contrast,
   Monochrome, Duotone, Posterized, Graphic Halftone, Vintage Ink, Distressed
   Print) with a before/after compare board.
@@ -34,47 +36,28 @@ Projects are saved in IndexedDB in the browser you used. Reopen them in the same
 - Readiness checks for target pixels, DPI metadata, transparency, and upscaling
   quality before download.
 - Local project persistence in IndexedDB for reopening and duplicating designs.
-- Optional AI cleanup routed through a server-side API so provider keys never
-  enter the browser bundle.
+- A PDF handoff sheet to go with the artwork and mockup.
 
 ## 🧱 Stack
 
 - Vite 8, React 19, TypeScript 5.9
 - Tailwind CSS 3.4
 - Web Workers and canvas image processing
-- Vercel serverless API routes for optional AI cleanup
+- Vercel hosting and a separate server-side image cleanup API
 - Playwright for browser acceptance tests
 
 ## 💻 Local Development
 
-Prerequisites:
-
-- Node.js 22.12 or newer (CI tests on 22 and 24)
-- A Gemini API key only if testing optional AI cleanup
-
-For local AI cleanup testing, create `.env.local`:
-
-```text
-GEMINI_API_KEY=your_key_here
-```
-
-For Vercel, add `GEMINI_API_KEY` as a server-side environment variable in
-Project Settings.
-
-Install and run:
+Use Node.js 22.12 or newer. CI tests on Node 22 and 24. Start in the repository root.
 
 ```shell
 npm ci
 npm run dev
 ```
 
-Use `npm ci`, not `npm install`. npm prunes optional dependencies to the host
-platform when it writes a lockfile, so running `npm install` on Windows rewrites
-`package-lock.json` into a form that fails `npm ci` on the Linux CI runner. Only
-run `npm install` when deliberately changing a dependency, and review the
-lockfile diff before committing it.
+Use `npm ci` for a repeatable install. When changing dependencies, review the lockfile for platform-specific packages that Linux CI needs.
 
-Build and preview:
+Build and preview the production version locally.
 
 ```shell
 npm run build
@@ -92,7 +75,7 @@ components/editor/             The editor: canvas, toolbar, layer panel, inspect
 editor/                        Editor logic: geometry, history, model, coordinators
 editor/*Worker.ts              Look, trace, background-removal, and export workers
 services/                      Image processing, export, and persistence helpers
-workers/imageProcessing.worker Worker-backed image pipeline
+workers/imageProcessing.worker.ts  Worker-backed image pipeline
 specs/printify.ts              Printify service and product preset data
 api/edit-image.ts              Server-side AI cleanup boundary
 docs/archive/                  Superseded components, excluded from the build
@@ -102,44 +85,32 @@ public/logo/                   Brand assets
 
 ## 📍 Repository Status
 
-The shipped application is the canvas-first editor. `App.tsx` routes to exactly
-two surfaces: the landing page, and the editor at `/editor`.
+[index.tsx](index.tsx) handles the static pages first. [App.tsx](App.tsx) serves the landing page and opens the canvas editor at `/editor`. The **Basic** and **Advanced** modes change the controls in that same editor.
 
-An earlier production suite (saved job libraries, customer proof PDFs, batch
-prep, production profiles, handoff packages, shop templates) still exists in
-`components/` and `services/` but **is not reachable from the application
-entry point** and is not included in the production bundle. `npm test` runs a
-reachability check that lists every such module against a committed allowlist,
-so this stays visible rather than drifting silently.
+An older production suite still lives in `components/` and `services/`. The [reachability test](tests/reachability.test.mjs) tracks modules outside the shipped app, including the Gemini client. See [the archive](docs/archive/README.md) for retired components.
 
-Four fully superseded components were moved to `docs/archive/`, which is excluded
-from TypeScript compilation. They are kept for reference, not for use; see
-`docs/archive/README.md`.
+## Image cleanup and privacy
 
-The editor has a Basic/Advanced mode toggle in its top bar. Advanced mode there
-means denser inspector controls inside the canvas editor. It is a different
-thing from the older production suite described above, and the two should not be
-confused.
-
-Gemini requests remain behind the server-side `/api/edit-image` route.
-`GEMINI_API_KEY` must never be exposed through Vite `define`, `VITE_`
-variables, or any browser-public path. `tests/ai-cleanup.test.ts` enforces this
-by scanning client source and failing the build if it appears.
+The editor has no Gemini cleanup control. The repo includes a separate [server endpoint](api/edit-image.ts) for edge cleanup. When configured and called, it sends the submitted image to Gemini. Keep `GEMINI_API_KEY` in the server environment. The editor and its tests need no provider key.
 
 ## 🧪 Testing
 
+After `npm ci`, install Chromium once and run the full suite.
+
 ```shell
-npm test          # typecheck, production build, the unit suite, reachability checks
-npm run test:e2e  # Playwright browser acceptance suite
-npm run verify    # both of the above
+npx playwright install chromium
+npm run verify
 ```
 
-CI runs `npm test` on Node 22 and 24 for every pull request and every push to
-`main`.
+`npm run verify` runs these three stages in order.
 
-The Playwright suite runs in CI too, as its own `End-to-end (chromium)` job — it
-installs Chromium, caches the browser between runs, and gates pull requests
-alongside the unit jobs.
+| Command | What it checks |
+| --- | --- |
+| `npm test` | TypeScript, the production build, styles, routes, module reachability and unit tests |
+| `npm run test:e2e` | Creator workflows against the development server |
+| `npm run test:e2e:production` | A real PNG download from the built editor. Run `npm run build` first when testing this stage on its own. |
+
+The [production test](tests/e2e-production/print-export.spec.ts) rejects an unsupported SVG, recovers with the lighthouse PNG and checks the exported size, transparency and 300 DPI metadata. [CI](.github/workflows/ci.yml) runs both browser suites in Chromium.
 
 ## 📚 Documentation
 
@@ -156,9 +127,7 @@ historical.
 
 ## 🔒 Security Note
 
-Read `SECURITY.md` before deploying. The browser sends fixed cleanup action IDs,
-not arbitrary model prompts. Keep AI provider keys server-side and keep upload
-limits, same-origin checks, and quota controls intact.
+Read [SECURITY.md](SECURITY.md) before deploying the API. Keep the fixed cleanup actions, upload limits, same-origin checks and quota controls in place. [Tests](tests/ai-cleanup.test.ts) check that the provider key stays out of client code.
 
 ## 🚧 Roadmap Boundaries
 
@@ -174,8 +143,7 @@ limits, same-origin checks, and quota controls intact.
 
 ## ✅ Review Checklist
 
-- Run `npm test`. It covers strict TypeScript checking, production build
-  verification, the Node and tsx test suites, and module reachability.
+- Run `npm run verify`, including the production export check.
 - Run `npm audit --audit-level=high`.
 - Test a creator flow: drop artwork, apply a Look, place it on a product,
   download a PNG, and inspect dimensions and DPI.
