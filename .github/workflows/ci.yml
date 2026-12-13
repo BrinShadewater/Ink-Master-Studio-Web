@@ -39,7 +39,7 @@ jobs:
   # Kept as a separate job rather than appended to `npm test` so the fast unit feedback
   # is not blocked behind a browser download and a ~7 minute run.
   e2e:
-    name: End-to-end (chromium)
+    name: End-to-end (Chromium and WebKit)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -48,8 +48,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          # The engines floor. One browser run is enough — these tests assert app
-          # behaviour, not Node compatibility, which the matrix above already covers.
+          # Use the engines floor. The matrix above covers Node compatibility.
           node-version: 22
           cache: npm
       - name: Install dependencies
@@ -64,20 +63,22 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
-      - name: Install Chromium
+          key: playwright-chromium-webkit-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - name: Install Chromium and WebKit
         if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install --with-deps chromium webkit
       # A cache hit restores the browser but not its OS-level shared libraries.
       - name: Install browser system dependencies
         if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: npx playwright install-deps chromium
-      - name: Run end-to-end tests
+        run: npx playwright install-deps chromium webkit
+      - name: Run development tests in Chromium
         run: npm run test:e2e
-      - name: Check the production export
+      - name: Check the production export in Chromium
         run: |
           npm run build
           npm run test:e2e:production
+      - name: Check the same production export in WebKit
+        run: npm run test:e2e:production:webkit
       - name: Upload failure artifacts
         if: failure()
         uses: actions/upload-artifact@v4

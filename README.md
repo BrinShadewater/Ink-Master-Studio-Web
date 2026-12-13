@@ -95,7 +95,7 @@ The editor has no Gemini cleanup control. The repo includes a separate [server e
 
 ## 🧪 Testing
 
-After `npm ci`, install Chromium once and run the full suite.
+After `npm ci`, install Chromium once and run the local checks.
 
 ```shell
 npx playwright install chromium
@@ -108,9 +108,9 @@ npm run verify
 | --- | --- |
 | `npm test` | TypeScript, the production build, styles, routes, module reachability and unit tests |
 | `npm run test:e2e` | Creator workflows against the development server |
-| `npm run test:e2e:production` | A real PNG download from the built editor. Run `npm run build` first when testing this stage on its own. |
+| `npm run test:e2e:production` | A real PNG download from the built editor in Chromium. Run `npm run build` first when testing this stage on its own. |
 
-The [production test](tests/e2e-production/print-export.spec.ts) rejects an unsupported SVG, recovers with the lighthouse PNG and checks the exported size, transparency and 300 DPI metadata. [CI](.github/workflows/ci.yml) runs both browser suites in Chromium.
+The [production test](tests/e2e-production/print-export.spec.ts) rejects an unsupported SVG, recovers with the lighthouse PNG and checks the exported size, transparency, artwork placement and 300 DPI metadata. [CI](.github/workflows/ci.yml) repeats this export in WebKit on Ubuntu. With a current build, run `npx playwright install --with-deps webkit` once on Ubuntu, then `npm run test:e2e:production:webkit`. The Windows WebKit build lacks the worker canvas this export needs.
 
 ## 📚 Documentation
 

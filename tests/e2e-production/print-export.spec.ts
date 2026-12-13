@@ -1,9 +1,23 @@
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { expect, test } from '@playwright/test';
+import { expect, test as base } from '@playwright/test';
 import { parsePngFile } from '../../editor/pngFile';
 
 const artwork = fileURLToPath(new URL('../../docs/examples/night-shift.png', import.meta.url));
+
+const test = base.extend({
+  context: async ({ browserName, context, playwright, baseURL, serviceWorkers, viewport }, use) => {
+    if (browserName !== 'webkit') return use(context);
+    // WebKit's private context rejects Blob writes to IndexedDB. Use an isolated,
+    // temporary on-disk profile so the editor's real local storage stays in use.
+    const profile = await playwright.webkit.launchPersistentContext('', { baseURL, serviceWorkers, viewport });
+    try {
+      await use(profile);
+    } finally {
+      await profile.close();
+    }
+  },
+});
 
 test('downloads a local 300 DPI Standard Tee PNG from the production build', async ({
   baseURL, context, page,
@@ -46,7 +60,9 @@ test('downloads a local 300 DPI Standard Tee PNG from the production build', asy
   await expect(page.getByLabel('Design canvas', { exact: true })).toBeVisible();
   await expect(unsupported).toBeHidden();
 
-  await page.getByRole('button', { name: 'Product', exact: true }).click();
+  const product = page.getByRole('button', { name: 'Product', exact: true });
+  await expect(product).toBeVisible({ timeout: 15_000 });
+  await product.click();
   await page.getByRole('button', { name: 'Standard front', exact: true }).click();
   await page.getByRole('button', { name: 'Create print-ready PNG', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Print-ready PNG', exact: true });
@@ -72,21 +88,33 @@ test('downloads a local 300 DPI Standard Tee PNG from the production build', asy
     resolutionChunkCount: 1,
   });
 
-  const alpha = await page.evaluate(async base64 => {
+  const pixels = await page.evaluate(async base64 => {
     const png = Uint8Array.from(atob(base64), char => char.charCodeAt(0));
     const image = await createImageBitmap(new Blob([png], { type: 'image/png' }));
     const canvas = new OffscreenCanvas(image.width, image.height);
     const drawing = canvas.getContext('2d');
     if (!drawing) throw new Error('The PNG could not be inspected.');
     drawing.drawImage(image, 0, 0);
-    const alphaAt = (x: number, y: number) => drawing.getImageData(x, y, 1, 1).data[3];
+    image.close();
+    const at = (x: number, y: number) => Array.from(drawing.getImageData(x, y, 1, 1).data);
     return {
-      corner: alphaAt(0, 0),
-      center: alphaAt(Math.floor(image.width / 2), Math.floor(image.height / 2)),
+      corner: at(0, 0)[3],
+      center: at(1500, 1800)[3],
+      // Interior points in the fixed Standard Tee placement, clear of antialiased edges.
+      lamp: at(1358, 1399),
+      wave: at(1170, 1990),
     };
   }, bytes.toString('base64'));
 
-  expect(alpha).toEqual({ corner: 0, center: 255 });
+  expect(pixels).toMatchObject({ corner: 0, center: 255 });
+  const landmarks = { lamp: [255, 194, 69], wave: [25, 182, 158] };
+  for (const name of ['lamp', 'wave'] as const) {
+    const pixel = pixels[name];
+    expect(pixel[3], `${name} opacity`).toBe(255);
+    landmarks[name].forEach((channel, index) => {
+      expect(Math.abs(pixel[index] - channel), `${name} RGBA ${pixel} at the expected position`).toBeLessThanOrEqual(3);
+    });
+  }
   expect(browserErrors).toEqual([]);
   expect(blockedRequests).toEqual([]);
 });
