@@ -85,7 +85,7 @@ public/logo/                   Brand assets
 
 ## 📍 Repository Status
 
-[index.tsx](index.tsx) handles the static pages first. [App.tsx](App.tsx) serves the landing page and opens the canvas editor at `/editor`. The **Basic** and **Advanced** modes change the controls in that same editor.
+[index.tsx](index.tsx) handles the static pages first. [App.tsx](App.tsx) serves the landing page and opens the canvas editor at `/editor`. Switch from **Basic mode** to **Advanced mode** to see more controls in the same editor.
 
 An older production suite still lives in `components/` and `services/`. The [reachability test](tests/reachability.test.mjs) tracks modules outside the shipped app, including the Gemini client. See [the archive](docs/archive/README.md) for retired components.
 
